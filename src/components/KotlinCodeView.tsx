@@ -5,21 +5,19 @@ import menuScreenKt from '../../app/src/main/java/com/mingsok/ui/screens/MenuScr
 import themeKt from '../../app/src/main/java/com/mingsok/ui/theme/MingSokTheme.kt?raw';
 import modelsKt from '../../app/src/main/java/com/mingsok/model/MingSokModels.kt?raw';
 import mainActivityKt from '../../app/src/main/java/com/mingsok/MainActivity.kt?raw';
-
-interface KotlinFileEntry {
-  id: string;
-  fileName: string;
-  packagePath: string;
-  summary: string;
-  code: string;
-}
+import {
+  countCodeLines,
+  findKotlinFileById,
+  KotlinFileEntry,
+} from '../utils/kotlinViewerLogic';
 
 const KOTLIN_FILES: KotlinFileEntry[] = [
   {
     id: 'checkout',
     fileName: 'CheckoutScreen.kt',
     packagePath: 'app/src/main/java/com/mingsok/ui/screens/CheckoutScreen.kt',
-    summary: '1080×1920 竖屏结算确认页 Compose 实现（无顶部广告牌 · 应付金额、商品清单、就餐与支付方式）',
+    summary:
+      '1080×1920 竖屏结算确认页（/pay · 无顶部广告牌与整单备注，仅保留默认选中的移动支付与微信、支付宝副标题）',
     code: checkoutScreenKt,
   },
   {
@@ -40,24 +38,28 @@ const KOTLIN_FILES: KotlinFileEntry[] = [
     id: 'models',
     fileName: 'MingSokModels.kt',
     packagePath: 'app/src/main/java/com/mingsok/model/MingSokModels.kt',
-    summary: '数据模型（CartItem / DiningMode / PaymentMethod）、分币精确格式化与示例订单数据',
+    summary: '数据模型（CartItem / DiningMode / PaymentMethod.MOBILE）、分币精确格式化与示例数据',
     code: modelsKt,
   },
   {
     id: 'main',
     fileName: 'MainActivity.kt',
     packagePath: 'app/src/main/java/com/mingsok/MainActivity.kt',
-    summary: 'Ming SOK 应用入口、导航状态管理与支付完成取餐号弹窗',
+    summary: 'Ming SOK 应用入口、/pay 与 /menu 路由状态管理及支付完成取餐号弹窗',
     code: mainActivityKt,
   },
 ];
 
-export function KotlinCodeView() {
-  const [selectedFileId, setSelectedFileId] = useState<string>('checkout');
+interface KotlinCodeViewProps {
+  initialFileId?: string;
+}
+
+export function KotlinCodeView({ initialFileId = 'checkout' }: KotlinCodeViewProps) {
+  const [selectedFileId, setSelectedFileId] = useState<string>(initialFileId);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const activeFile =
-    KOTLIN_FILES.find((f) => f.id === selectedFileId) ?? KOTLIN_FILES[0];
+    findKotlinFileById(KOTLIN_FILES, selectedFileId) ?? KOTLIN_FILES[0];
 
   const handleCopy = async () => {
     try {
@@ -76,10 +78,10 @@ export function KotlinCodeView() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-gray-950">
-            Kotlin · Jetpack Compose UI
+            Ming SOK · Kotlin Jetpack Compose
           </h1>
           <p className="text-sm text-gray-500 mt-1">
-            Ming SOK Android Material 3 源码实现，可直接复制到 Android Studio 项目中使用。
+            仅保留 Ming SOK Android Material 3（1080×1920）Kotlin 源码文件，可直接复制到 Android Studio 使用。
           </p>
         </div>
 
@@ -102,9 +104,9 @@ export function KotlinCodeView() {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
         {/* File List Sidebar */}
-        <aside className="lg:col-span-4 rounded-2xl bg-white border border-gray-200/90 p-3 space-y-1.5">
+        <aside className="xl:col-span-4 rounded-2xl bg-white border border-gray-200/90 p-3 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-1 gap-1.5">
           {KOTLIN_FILES.map((file) => {
             const isSelected = file.id === activeFile.id;
             return (
@@ -131,16 +133,16 @@ export function KotlinCodeView() {
         </aside>
 
         {/* Source Code Viewer */}
-        <section className="lg:col-span-8 rounded-2xl bg-[#16181D] text-gray-100 border border-gray-800 overflow-hidden">
+        <section className="xl:col-span-8 rounded-2xl bg-[#16181D] text-gray-100 border border-gray-800 overflow-hidden">
           <div className="px-5 py-3.5 border-b border-gray-800 flex items-center justify-between gap-4 bg-[#1C1F26]">
             <span className="text-xs font-mono text-gray-300 truncate">
               {activeFile.packagePath}
             </span>
             <span className="text-xs text-gray-400 shrink-0 tabular-nums">
-              {activeFile.code.split('\n').length} 行
+              {countCodeLines(activeFile.code)} 行
             </span>
           </div>
-          <pre className="p-5 text-xs sm:text-[13px] leading-relaxed font-mono overflow-x-auto max-h-[640px] overflow-y-auto">
+          <pre className="p-5 text-xs sm:text-[13px] leading-relaxed font-mono overflow-x-auto max-h-[72vh] overflow-y-auto">
             <code>{activeFile.code}</code>
           </pre>
         </section>
