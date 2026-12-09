@@ -9,6 +9,46 @@ enum class PaymentMethod(val label: String, val subtitle: String) {
     MOBILE("移动支付", "微信、支付宝"),
 }
 
+enum class MemberLookupMode(val label: String) {
+    PHONE("手机号"),
+    CODE("会员码"),
+}
+
+data class MemberCard(
+    val id: String,
+    val name: String,
+    val cardTypeLabel: String,
+    val tierLabel: String,
+    val isEnterprise: Boolean,
+    val discountRate: Double,
+    val discountLabel: String,
+    val balanceCents: Long,
+    val points: Int? = null,
+    val validityLabel: String? = null,
+)
+
+data class MemberCoupon(
+    val id: String,
+    val badgeTitle: String,
+    val badgeSubtitle: String,
+    val title: String,
+    val thresholdLabel: String,
+    val validityPeriod: String,
+    val deductionCents: Long = 0L,
+)
+
+data class MemberProfile(
+    val id: String,
+    val name: String,
+    val countryCode: String,
+    val rawPhone: String,
+    val maskedPhone: String,
+    val memberTierTitle: String,
+    val cards: List<MemberCard>,
+    val couponTotalCount: Int,
+    val coupons: List<MemberCoupon>,
+)
+
 data class OrderSubItem(
     val id: String,
     val name: String,
@@ -49,7 +89,94 @@ fun formatPriceCents(cents: Long): String {
     return "$yuan.${fen.toString().padStart(2, '0')}"
 }
 
+fun maskPhoneNumber(phone: String): String {
+    val digits = phone.filter { it.isDigit() }
+    return if (digits.length >= 7) {
+        "${digits.take(3)}****${digits.takeLast(4)}"
+    } else {
+        digits
+    }
+}
+
+data class PayableBreakdown(
+    val subtotalCents: Long,
+    val cardDiscountCents: Long,
+    val couponDeductionCents: Long,
+    val balanceUsedCents: Long,
+    val payableCents: Long,
+)
+
+fun calculatePayableCents(
+    subtotalCents: Long,
+    selectedCard: MemberCard?,
+    selectedCoupon: MemberCoupon?,
+    useMemberBalance: Boolean,
+): PayableBreakdown {
+    val safeSubtotal = subtotalCents.coerceAtLeast(0L)
+    if (selectedCard == null) {
+        return PayableBreakdown(
+            subtotalCents = safeSubtotal,
+            cardDiscountCents = 0L,
+            couponDeductionCents = 0L,
+            balanceUsedCents = 0L,
+            payableCents = safeSubtotal,
+        )
+    }
+    val afterDiscount = Math.round(safeSubtotal * selectedCard.discountRate)
+    val cardDiscount = (safeSubtotal - afterDiscount).coerceAtLeast(0L)
+    val couponDeduction = (selectedCoupon?.deductionCents ?: 0L).coerceIn(0L, afterDiscount)
+    val afterCoupon = (afterDiscount - couponDeduction).coerceAtLeast(0L)
+    val balanceUsed = if (useMemberBalance) minOf(afterCoupon, selectedCard.balanceCents.coerceAtLeast(0L)) else 0L
+    val finalPayable = (afterCoupon - balanceUsed).coerceAtLeast(0L)
+    return PayableBreakdown(
+        subtotalCents = safeSubtotal,
+        cardDiscountCents = cardDiscount,
+        couponDeductionCents = couponDeduction,
+        balanceUsedCents = balanceUsed,
+        payableCents = finalPayable,
+    )
+}
+
 object MingSokSeedData {
+    val demoMember = MemberProfile(
+        id = "member-zhuo-0054",
+        name = "卓代丰",
+        countryCode = "+86",
+        rawPhone = "16602330054",
+        maskedPhone = "166****0054",
+        memberTierTitle = "会员卡会员",
+        cards = listOf(
+            MemberCard(
+                id = "card-personal-1",
+                name = "个人专享卡1",
+                cardTypeLabel = "个人卡",
+                tierLabel = "V3 玫瑰红",
+                isEnterprise = false,
+                discountRate = 0.8,
+                discountLabel = "8折",
+                balanceCents = 1L,
+                points = 194,
+            ),
+            MemberCard(
+                id = "card-enterprise-tencent",
+                name = "腾讯科技会员卡",
+                cardTypeLabel = "企业卡",
+                tierLabel = "v4 耀黑",
+                isEnterprise = true,
+                discountRate = 0.5,
+                discountLabel = "5折",
+                balanceCents = 96759L,
+                validityLabel = "2026-11-17 - 2029-05-31",
+            ),
+        ),
+        couponTotalCount = 82,
+        coupons = listOf(
+            MemberCoupon("coupon-1", "兑换", "兑换券", "兑换券", "无门槛", "2026-11-17 至 2026-12-17"),
+            MemberCoupon("coupon-2", "兑换", "兑换券", "兑换券", "无门槛", "2026-11-17 至 2026-12-17"),
+            MemberCoupon("coupon-3", "兑换", "兑换券", "兑换券", "无门槛", "2026-11-17 至 2026-12-17"),
+        ),
+    )
+
     val initialCart: List<CartItem> = listOf(
         CartItem(
             lineId = "seed-beef-burger",

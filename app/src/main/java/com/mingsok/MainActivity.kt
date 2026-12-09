@@ -36,6 +36,13 @@ fun MingSokApp() {
     var diningMode by remember { mutableStateOf(DiningMode.DINE_IN) }
     var tableNumber by remember { mutableStateOf("") }
     var paymentMethod by remember { mutableStateOf(PaymentMethod.MOBILE) }
+    var memberLookupMode by remember { mutableStateOf(MemberLookupMode.PHONE) }
+    var memberCountryCode by remember { mutableStateOf("+86") }
+    var memberQuery by remember { mutableStateOf("") }
+    var memberProfile by remember { mutableStateOf<MemberProfile?>(null) }
+    var selectedCardId by remember { mutableStateOf<String?>(null) }
+    var selectedCouponId by remember { mutableStateOf<String?>(null) }
+    var useMemberBalance by remember { mutableStateOf(false) }
     var pickupDialogCode by remember { mutableStateOf<String?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -46,21 +53,49 @@ fun MingSokApp() {
                     diningMode = diningMode,
                     tableNumber = tableNumber,
                     paymentMethod = paymentMethod,
+                    memberLookupMode = memberLookupMode,
+                    memberCountryCode = memberCountryCode,
+                    memberQuery = memberQuery,
+                    memberProfile = memberProfile,
+                    selectedCardId = selectedCardId,
+                    selectedCouponId = selectedCouponId,
+                    useMemberBalance = useMemberBalance,
+                    onChangeMemberMode = { memberLookupMode = it },
+                    onChangeMemberCountryCode = { memberCountryCode = it },
+                    onChangeMemberQuery = { memberQuery = it },
+                    onSubmitMemberLookup = {
+                        val trimmed = memberQuery.trim()
+                        if (trimmed.isNotEmpty()) {
+                            val demo = MingSokSeedData.demoMember
+                            val digits = trimmed.filter { it.isDigit() }
+                            memberProfile = if (memberLookupMode == MemberLookupMode.PHONE && digits.length >= 7) {
+                                demo.copy(
+                                    countryCode = memberCountryCode,
+                                    rawPhone = digits,
+                                    maskedPhone = maskPhoneNumber(digits),
+                                )
+                            } else {
+                                demo
+                            }
+                            selectedCardId = demo.cards.firstOrNull()?.id
+                            selectedCouponId = null
+                            useMemberBalance = false
+                        }
+                    },
+                    onClearMember = {
+                        memberProfile = null
+                        selectedCardId = null
+                        selectedCouponId = null
+                        useMemberBalance = false
+                    },
+                    onSelectMemberCard = { selectedCardId = it },
+                    onToggleMemberCoupon = { couponId ->
+                        selectedCouponId = if (selectedCouponId == couponId) null else couponId
+                    },
+                    onToggleMemberBalance = { useMemberBalance = it },
                     onChangeDiningMode = { diningMode = it },
                     onChangeTableNumber = { tableNumber = it },
                     onChangePaymentMethod = { paymentMethod = it },
-                    onUpdateQuantity = { lineId, delta ->
-                        cartItems = cartItems.mapNotNull { item ->
-                            if (item.lineId != lineId) item
-                            else {
-                                val nextQty = item.quantity + delta
-                                if (nextQty <= 0) null else item.copy(quantity = nextQty)
-                            }
-                        }
-                    },
-                    onRemoveItem = { lineId ->
-                        cartItems = cartItems.filterNot { it.lineId == lineId }
-                    },
                     onClearCart = { cartItems = emptyList() },
                     onContinueOrdering = { currentScreen = MingSokDestination.MENU },
                     onProceedToPay = {

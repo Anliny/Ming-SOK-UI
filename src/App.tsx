@@ -43,52 +43,68 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const switcherElement = (
+    <div
+      role="tablist"
+      aria-label="视图切换"
+      className="inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white/95 backdrop-blur shadow-sm p-1"
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={displayMode === 'preview'}
+        onClick={() => switchMode('preview')}
+        className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+          displayMode === 'preview'
+            ? 'bg-[#C83E32] text-white'
+            : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
+        }`}
+      >
+        <Eye className="w-3.5 h-3.5" />
+        <span>UI 设计图</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={displayMode === 'code'}
+        onClick={() => switchMode('code', 'checkout')}
+        className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
+          displayMode === 'code'
+            ? 'bg-gray-950 text-white'
+            : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
+        }`}
+      >
+        <Code2 className="w-3.5 h-3.5" />
+        <span>Kotlin 源码</span>
+      </button>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-[#F6F6F7] text-gray-950">
+    <div
+      className={
+        displayMode === 'preview'
+          ? 'h-dvh overflow-hidden xl:h-auto xl:min-h-screen xl:overflow-visible bg-[#F6F6F7] text-gray-950'
+          : 'min-h-screen bg-[#F6F6F7] text-gray-950'
+      }
+    >
       {displayMode === 'preview' ? (
         <KotlinPayPreview
           onOpenMenuKotlinCode={() => switchMode('code', 'menu')}
+          switcherBar={switcherElement}
         />
       ) : (
         <KotlinCodeView key={codeFileId} initialFileId={codeFileId} />
       )}
 
-      {/* Subtle floating switcher between UI 设计图 (/pay) and Kotlin 源码 (/kotlin) */}
       <div
-        role="tablist"
-        aria-label="视图切换"
-        className={`fixed right-4 z-40 inline-flex items-center gap-1 rounded-xl border border-gray-200 bg-white/95 backdrop-blur shadow-md p-1 ${
-          displayMode === 'preview' ? 'bottom-20 xl:bottom-5' : 'bottom-5'
-        }`}
+        className={
+          displayMode === 'preview'
+            ? 'hidden xl:block fixed bottom-5 right-5 z-40'
+            : 'fixed bottom-5 right-5 z-40'
+        }
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={displayMode === 'preview'}
-          onClick={() => switchMode('preview')}
-          className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-            displayMode === 'preview'
-              ? 'bg-[#C83E32] text-white'
-              : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
-          }`}
-        >
-          <Eye className="w-3.5 h-3.5" />
-          <span>UI 设计图</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={displayMode === 'code'}
-          onClick={() => switchMode('code', 'checkout')}
-          className={`h-8 px-3 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer ${
-            displayMode === 'code'
-              ? 'bg-gray-950 text-white'
-              : 'text-gray-600 hover:text-gray-950 hover:bg-gray-100'
-          }`}
-        >
-          <Code2 className="w-3.5 h-3.5" />
-          <span>Kotlin 源码</span>
-        </button>
+        {switcherElement}
       </div>
     </div>
   );
