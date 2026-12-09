@@ -1,0 +1,6 @@
+{
+  "name": "Ming SOK",
+  "description": "Ming SOK 餐厅自助点餐与结算系统 — 清晰高效的商品清单、就餐方式与支付确认体验。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
